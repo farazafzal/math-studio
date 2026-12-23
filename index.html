@@ -1,0 +1,109 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Math Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fc;color:#192849;font:16px/1.5 system-ui,sans-serif}header,nav,main{max-width:1160px;margin:auto;padding:18px 3%}header,nav,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between}strong{font-size:23px;letter-spacing:-1px}strong i{background:#5145cc;color:white;border-radius:13px;padding:6px 11px;margin-right:7px}nav{padding-top:0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d9dfec;padding:10px 14px;border-radius:12px;min-width:0;max-width:100%}button,select{cursor:pointer}button{font-weight:600;font-size:14px}button:hover{border-color:#554bd8}.on,.primary{background:#5145cc;color:white;border-color:#5145cc}nav button{background:transparent;border-color:transparent}main{padding-top:3px}article{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}section{background:white;border:1px solid #e3e7f2;border-radius:22px;padding:22px;min-width:0;box-shadow:0 6px 20px #17255904}h1,h2,p{margin:0 0 15px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}h2{font-size:20px}.tag,small,label{font-size:13px;font-weight:600;color:#526284}.tag{color:#087961;background:#dcf7ec;padding:7px 13px;border-radius:30px}.bar{margin:12px 0}input[type=number],input[type=text]{width:100%}label{display:block;margin:9px 0}input[type=range]{width:100%;accent-color:#5145cc}canvas{display:block;width:100%;height:auto;border-radius:12px;background:white}#board{position:relative;border:1px solid #e2e8f2;border-radius:13px}#ink{position:absolute;inset:0;touch-action:none;background:transparent}#feedback{padding:12px;border-radius:12px;background:#f1f1ff;margin:14px 0}#feedback:empty{display:none}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.sheet{display:none}.question{font-size:21px;min-height:94px}.form{font:italic 24px Georgia;color:#4339b4;margin:15px 0}.muted{color:#697897;font-size:14px}#paper canvas{border:1px solid #dae2ed}li{margin-bottom:14px}
+@media(max-width:800px){article{grid-template-columns:1fr}section{padding:15px}nav button{padding:9px}header{gap:15px}}
+@media print{body{background:white}header,nav,main{display:none}.sheet{display:block;color:black}.sheet li{margin:0 0 12mm;break-inside:avoid}.sheet canvas{width:100%;max-height:95vh;object-fit:contain}@page{margin:12mm}}
+</style>
+<header><strong><i>∿</i> Math Studio</strong><div class=bar><span class=tag id=score></span><button id=reset>New session</button></div></header>
+<nav id=nav></nav><main id=app></main><div class=sheet id=printout></div>
+<script>
+const $=s=>document.getElementById(s),topics=['Trigonometry','Geometry','Linear equations','Quadratics','Coordinates'],modes=['Practice','Explore','Graph paper','Worksheets'];
+let topic=0,mode=0,solved=0,done=false,q,strokes=[],params=[],key=false;
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)],round=x=>+x.toFixed(6),sign=n=>n<0?' − '+Math.abs(n):' + '+n;
+function problem(i){
+let a=rand(2,9),b=rand(2,8),x=rand(-6,6),y=rand(-5,5),k=rand(0,2),question,answer,hint,steps,plot;
+if(i===0){
+let [u,v,w]=pick([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]),n=rand(1,3);u*=n;v*=n;w*=n;
+let fn=['sin','cos','tan'][k],top=k===1?v:u,bot=k===2?v:w;
+question='Find '+fn+' θ for the right triangle. Give a fraction or round to 3 decimal places.';
+answer=top/bot;hint=['Sine = opposite / hypotenuse','Cosine = adjacent / hypotenuse','Tangent = opposite / adjacent'][k];steps=hint+'. So '+fn+' θ = '+top+'/'+bot+' ≈ '+answer.toFixed(3);plot=[u,v,w];
+}else if(i===1){
+question=['Find the area of a triangle with base '+a+' cm and height '+b+' cm. Answer in cm².','Two angles of a triangle are '+a*10+'° and '+b*10+'°. Find the third angle in degrees.','A right triangle has legs '+a+' cm and '+b+' cm. Find the hypotenuse in cm to 2 decimal places.'][k];
+answer=[a*b/2,180-10*(a+b),Math.hypot(a,b)][k];hint=['Area = base × height ÷ 2','The interior angles add to 180°.','Use c² = a² + b².'][k];steps=[a+' × '+b+' ÷ 2 = '+answer+' cm²','180 − '+a*10+' − '+b*10+' = '+answer+'°','√('+a+'² + '+b+'²) ≈ '+answer.toFixed(2)+' cm'][k]
+}else if(i===2){
+let m=pick([-3,-2,2,3,4,5]),r=m*x+y;
+question=k===0?'Find the slope of the line through (1, '+(m+y)+') and (3, '+(3*m+y)+').':'Solve for x when '+m+'x'+sign(y)+' = '+r+'.';
+answer=k===0?m:x;hint=k===0?'Slope = change in y / change in x.':'Remove the constant term from both sides, then divide by the coefficient of x.';steps=k===0?'('+ (3*m+y)+' − ('+(m+y)+')) / (3 − 1) = '+m:m+'x = '+(r-y)+', so x = '+x;
+}else if(i===3){
+let z=x+a;question=k===0?'Find the larger root of x²'+sign(-(x+z))+'x'+sign(x*z)+' = 0.':'For y = x²'+sign(y)+'x'+sign(b)+', find y when x = '+x+'.';
+answer=k===0?z:x*x+y*x+b;hint=k===0?'Factor the quadratic into two brackets.':'Replace every x with the given value, using parentheses.';steps=k===0?'(x'+sign(-x)+')(x'+sign(-z)+') = 0. The roots are '+x+' and '+z+'.':'('+x+')² + ('+y+')('+x+') + '+b+' = '+answer;
+}else{
+question='A = ('+x+', '+y+'), B = ('+(x+a)+', '+(y+b)+'). Find '+['the x-coordinate of the midpoint.','the y-coordinate of the midpoint.','the distance AB to 2 decimal places.'][k];
+answer=[x+a/2,y+b/2,Math.hypot(a,b)][k];hint=k===2?'Use the horizontal and vertical differences as the legs of a right triangle.':'Average the two requested coordinates.';steps=[ '('+x+' + '+(x+a)+') / 2 = '+answer,'('+y+' + '+(y+b)+') / 2 = '+answer,'√('+a+'² + '+b+'²) ≈ '+answer.toFixed(2)][k]}
+return {question,answer,hint,steps,plot,tol:i===0?.00050001:k===2&&(i===1||i===4)?.00500001:1e-7}
+}
+function score(){$('score').textContent='✓ '+solved+' solved this session'}
+$('reset').onclick=()=>{solved=0;score();go(0)};
+function select(){return '<select aria-label="Topic" onchange="topic=+this.value;go(mode)">'+topics.map((t,i)=>'<option value="'+i+'" '+(topic===i?'selected':'')+'>'+t+'</option>').join('')+'</select>'}
+function go(i){mode=i;$('nav').innerHTML=modes.map((t,j)=>'<button class="'+(i===j?'on':'')+'" onclick="go('+j+')">'+t+'</button>').join('');[practice,explore,paper,worksheet][i]()}
+function practice(){
+q=problem(topic);done=false;strokes=[];
+$('app').innerHTML='<article><section>'+select()+'<h1 style="margin-top:18px">Your turn</h1><p class=question>'+q.question+'</p><form id=answer><label>Your answer<input type=text id=value placeholder="Number or fraction" autocomplete=off></label><div class=bar><button class=primary>Check answer</button><button type=button id=hint>Hint</button></div></form><div id=feedback role=status></div><div class=bar><button id=reveal>Show steps</button><button onclick="practice()">Next problem →</button></div></section><section><h2>Working space</h2><div id=board><canvas id=base width=1200 height=920></canvas><canvas id=ink width=1200 height=920></canvas></div><div class=bar><button onclick="strokes.pop();repaint()">↶ Undo</button><button onclick="strokes=[];repaint()">Clear ink</button><small>Draw with a pencil, finger or mouse.</small></div></section></article>';
+let feedback=$('feedback');$('hint').onclick=()=>feedback.textContent=q.hint;$('reveal').onclick=()=>{done=true;feedback.textContent=q.steps};
+$('answer').onsubmit=e=>{e.preventDefault();let p=$('value').value.trim().replaceAll('−','-').split('/'),v=Number(p[0])/(p.length===2?Number(p[1]):1);
+if(p.length>2||p.some(z=>!z.trim())||!isFinite(v))feedback.textContent='Enter a number or a fraction like 3/5.';
+else if(Math.abs(v-q.answer)<=q.tol){if(!done)solved++;done=true;score();feedback.textContent='Correct! '+q.steps}else feedback.textContent='Try again. '+q.hint};
+let c=$('base').getContext('2d');for(let i=0;i<1200;i+=40){line(c,i,0,i,920,'#e6edfa');line(c,0,i,1200,i,'#e6edfa')}
+if(q.plot)triangle(c,...q.plot);
+let el=$('ink'),active=null;
+function point(e){let r=el.getBoundingClientRect();return [(e.clientX-r.left)*1200/r.width,(e.clientY-r.top)*920/r.height]}
+el.onpointerdown=e=>{if(active!==null)return;active=e.pointerId;el.setPointerCapture(active);strokes.push([point(e)]);repaint()};
+el.onpointermove=e=>{if(active===e.pointerId&&strokes.length){strokes.at(-1).push(point(e));repaint()}};
+el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{if(active===e.pointerId)active=null}
+}
+function repaint(){let c=$('ink').getContext('2d');c.clearRect(0,0,1200,920);c.lineWidth=4;c.strokeStyle='#243eab';c.lineCap=c.lineJoin='round';for(let s of strokes){c.beginPath();c.moveTo(...s[0]);for(let p of s)c.lineTo(...p);c.lineTo(s.at(-1)[0]+.1,s.at(-1)[1]);c.stroke()}}
+function line(c,x,y,X,Y,col='#20395a',w=2){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+function text(c,t,x,y,size=28,col='#1b3453'){c.fillStyle=col;c.font='600 '+size+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
+function triangle(c,a,b,h){let s=Math.min(650/b,330/a),x=245,y=410,X=x+b*s,Y=y-a*s;
+line(c,x,y,X,y,'#5342ce',6);line(c,X,y,X,Y,'#078674',6);line(c,x,y,X,Y,'#263759',6);line(c,X-24,y,X-24,y-24);line(c,X-24,y-24,X,y-24);
+text(c,'θ',x+86,y-12,26);text(c,b,(x+X)/2,y+35);text(c,a,X+47,(y+Y)/2);text(c,h,(x+X)/2,(Y+y)/2-32)}
+const controls=[[['Angle θ',0,360,45]],[['Base',1,12,7],['Height',1,10,5]],[['Slope m',-5,5,2],['Intercept b',-9,9,1]],[['a',-3,3,1],['b',-6,6,-2],['c',-9,9,-3]],[['A · x',-9,9,-5],['A · y',-9,9,-2],['B · x',-9,9,4],['B · y',-9,9,6]]];
+function explore(){
+$('app').innerHTML='<article><section>'+select()+'<h1 style="margin-top:16px">Explore</h1>'+controls[topic].map(([n,min,max,val],i)=>'<label>'+n+' = <output id=o'+i+'></output><input type=range min='+min+' max='+max+' value='+val+' oninput="update()"></label>').join('')+'<div id=info class=form></div><p id=note></p><button onclick="go(0)">Practise this topic →</button></section><section><canvas id=plot width=1000 height=1000></canvas></section></article>';update()}
+function update(){
+let [a,b,d,e]=Array.from(document.querySelectorAll('input[type=range]'),(r,i)=>{let v=+r.value;$('o'+i).value=v;return v});
+let c=$('plot').getContext('2d'),info,note;c.clearRect(0,0,1000,1000);
+if(topic===0){let t=a*Math.PI/180,x=Math.cos(t),y=Math.sin(t),X=500+x*365,Y=500-y*365;
+line(c,50,500,950,500);line(c,500,50,500,950);c.beginPath();c.arc(500,500,365,0,Math.PI*2);c.strokeStyle='#b1bfd8';c.lineWidth=4;c.stroke();
+line(c,500,500,X,500,'#5145cc',10);line(c,X,500,X,Y,'#04866b',10);line(c,500,500,X,Y,'#203257',5);
+c.beginPath();c.arc(500,500,88,0,-t,true);c.strokeStyle='#f09539';c.stroke();text(c,a+'°',500,25);text(c,'cos θ',914,546,25,'#5145cc');text(c,'sin θ',569,85,25,'#04866b');
+info='sin θ = '+round(y)+'<br>cos θ = '+round(x)+'<br>tan θ = '+(Math.abs(x)<1e-8?'undefined':round(y/x));note='On the unit circle the horizontal coordinate is cosine and the vertical coordinate is sine. Try 30°, 90° and 180°.'}
+else if(topic===1){let x=500-32*a,y=500-32*b;c.fillStyle='#ebe9ff';c.fillRect(x,y,64*a,64*b);c.strokeStyle='#5145cc';c.lineWidth=5;c.strokeRect(x,y,64*a,64*b);line(c,x,y,x+64*a,y+64*b,'#04866b',4);text(c,a,500,y-35);text(c,b,x-35,500);info='Area = '+a*b+' units²<br>Perimeter = '+2*(a+b)+' units<br>Diagonal ≈ '+Math.hypot(a,b).toFixed(2);note='Can you make two different rectangles with the same area?'}
+else{
+let f=topic===2?x=>a*x+b:x=>a*x*x+b*x+d;
+let X=x=>500+44*x,Y=y=>500-44*y;
+for(let i=-10;i<=10;i++){line(c,X(i),60,X(i),940,i?'#dbe4f5':'#263759',i?2:4);line(c,60,Y(i),940,Y(i),i?'#dbe4f5':'#263759',i?2:4);if(i%2===0){text(c,i,X(i),526,20);if(i)text(c,i,469,Y(i),20)}}
+text(c,'x',964,500);text(c,'y',500,30);
+if(topic===4){line(c,X(a),Y(b),X(d),Y(e),'#5145cc',6);for(let [x,y,t] of [[a,b,'A'],[d,e,'B'],[(a+d)/2,(b+e)/2,'M']]){c.beginPath();c.arc(X(x),Y(y),10,0,7);c.fillStyle=t==='M'?'#04866b':'#5145cc';c.fill();text(c,t,X(x),Y(y)-30)}info='Midpoint = ('+(a+d)/2+', '+(b+e)/2+')<br>Distance ≈ '+Math.hypot(a-d,b-e).toFixed(2);note='Move either endpoint and watch the midpoint M.'}
+else{c.save();c.beginPath();c.rect(60,60,880,880);c.clip();c.beginPath();for(let i=-500;i<=500;i++)c.lineTo(X(i/50),Y(f(i/50)));c.strokeStyle='#5145cc';c.lineWidth=6;c.stroke();c.restore();
+info=topic===2?'y = '+a+'x'+sign(b):'y = '+a+'x²'+sign(b)+'x'+sign(d);
+note=topic===2?'Change m to tilt the line. Change b to slide it up and down.':a?'Vertex ≈ ('+round(-b/(2*a))+', '+round(f(-b/(2*a)))+'). The curve opens '+(a>0?'upwards.':'downwards.'):'When a = 0, the graph becomes a straight line.'}}
+$('info').innerHTML=info;$('note').textContent=note}
+let settings=[-10,10,-10,40,1,2,2];
+function paper(){
+$('app').innerHTML='<article><section><h1>Graph paper</h1><div class=bar><button onclick="settings=[-10,10,-10,40,1,2,2];paper()">Quadratics</button><button onclick="settings=[-10,10,-10,10,1,1,2];paper()">±10</button></div><div class=pair>'+['x minimum','x maximum','y minimum','y maximum','x units / division','y units / division','Subdivisions'].map((t,i)=>'<label>'+t+'<input type=number step=any value="'+settings[i]+'" oninput="settings['+i+']=this.valueAsNumber;grid()"></label>').join('')+'</div><label><input type=checkbox id=sq checked onchange="grid()"> Square grid cells</label><p id=msg class=muted></p><div class=bar><button class=primary id=png>Save PNG</button><button id=pdf>Print / PDF</button></div><small>On iPad, open the print preview with a two-finger spread, then Share → Save to Files.</small></section><section id=paper><canvas id=page width=2000 height=2828></canvas></section></article>';
+$('png').onclick=()=>{let a=document.createElement('a');a.href=$('page').toDataURL();a.download='GraphPaper.png';a.click()};
+$('pdf').onclick=()=>{let copy=document.createElement('canvas');copy.width=2000;copy.height=2828;copy.getContext('2d').drawImage($('page'),0,0);$('printout').replaceChildren(copy);print()};grid()}
+function grid(){
+let [a,b,d,e,s,t,n]=settings,N=(b-a)/s,M=(e-d)/t,el=$('page'),c=el.getContext('2d');
+let ok=settings.every(v=>Number.isFinite(v)&&Math.abs(v)<=10000)&&s>=.001&&t>=.001&&N>=1&&M>=1&&Number.isInteger(n)&&n>=1&&n<=10&&Math.max(N,M)*n<=300;
+$('png').disabled=$('pdf').disabled=!ok;el.hidden=!ok;el.style.display=ok?'block':'none';
+if(!ok){$('msg').textContent='Check ranges and positive steps. Use 1–10 subdivisions and up to 300 cells per axis.';return}
+let u=1640/N,v=2380/M;if($('sq').checked)u=v=Math.min(u,v);
+let L=1020-N*u/2,R=L+N*u,T=1440-M*v/2,B=T+M*v,X=x=>L+(x-a)*u/s,Y=y=>B-(y-d)*v/t,ox=X(Math.max(a,Math.min(0,b))),oy=Y(Math.max(d,Math.min(0,e)));
+c.fillStyle='white';c.fillRect(0,0,2000,2828);text(c,'Name',155,90,33);line(c,230,110,755,110);text(c,'Equation',910,90,33);line(c,1030,110,1880,110);
+for(let j=0;j<2;j++){let lo=j?d:a,hi=j?e:b,h=(j?t:s)/n,map=j?Y:X;
+for(let i=Math.ceil(lo/h-1e-8);i<=Math.floor(hi/h+1e-8);i++){let p=map(i*h),color=i%n?'#d2e4f6':'#86acd8';if(j)line(c,L,p,R,p,color);else line(c,p,T,p,B,color)}}
+c.strokeStyle='#86acd8';c.strokeRect(L,T,R-L,B-T);line(c,L,oy,R+32,oy,'#223454',4);line(c,ox,B,ox,T-32,'#223454',4);text(c,'x',R+58,oy,40);text(c,'y',ox,T-62,40);
+for(let j=0;j<2;j++){let lo=j?d:a,hi=j?e:b,h=j?t:s,map=j?Y:X,step=Math.ceil((j?46:Math.max(65,Math.max(String(a).length,String(b).length)*19))/(j?v:u));
+let vals=[lo,hi];for(let i=Math.ceil(lo/h/step);i<=Math.floor(hi/h/step);i++){let z=i*step*h;if(vals.every(r=>Math.abs(map(r)-map(z))>(j?41:60)))vals.push(z)}
+for(let z of vals){if(j&&z===0&&a<=0&&b>=0)continue;let str=String(round(z)),x=j?ox-(str.length*9+22):map(z),y=j?map(z):oy+31;c.fillStyle='#ffffffed';c.fillRect(x-str.length*10-3,y-17,str.length*20+6,34);text(c,str,x,y,30)}}
+let desc='One small square along x = '+round(s/n)+'     •     along y = '+round(t/n);text(c,desc,1000,2740,32);$('msg').textContent=desc}
+function worksheet(){
+let set=Array.from({length:8},()=>problem(topic));key=false;
+let list=answers=>'<h2>'+topics[topic]+(answers?' · Answer key':' · Practice sheet')+'</h2><ol>'+set.map(r=>'<li>'+r.question+(r.plot?' Opposite = '+r.plot[0]+', adjacent = '+r.plot[1]+', hypotenuse = '+r.plot[2]+'.':'')+(answers?'<br><b>'+r.steps+'</b>':'')+'</li>').join('')+'</ol>';
+$('app').innerHTML='<section><div class=bar>'+select()+'<button onclick="worksheet()">New set</button><button id=toggle>Show answers</button><button class=primary id=print>Print / PDF</button></div><div id=list>'+list(false)+'</div></section>';
+$('toggle').onclick=()=>{key=!key;$('toggle').textContent=key?'Hide answers':'Show answers';$('list').innerHTML=list(key)};
+$('print').onclick=()=>{$('printout').innerHTML=list(key);print()}}
+score();go(0)
+</script></html>
